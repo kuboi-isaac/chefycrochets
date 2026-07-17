@@ -87,10 +87,20 @@ python -m http.server 8000
 ```
 
 ### Deploying the Public Catalog
-Since `public/index.html` is a single static file, you can upload it for free to:
-- **Netlify** (Just drag-and-drop the `public` folder onto Netlify's app dashboard).
-- **Vercel** (Connect your GitHub repo and select the `public` folder as root).
-- **GitHub Pages** (Enable it in your repo settings).
+Since [public/index.html](public/index.html) is a single static file, you can upload it for free to:
+- **Netlify** (Just drag-and-drop the [public](public) folder onto Netlify's app dashboard).
+- **Vercel** (Connect your GitHub repo and select the [public](public) folder as root).
+- **GitHub Pages** (Enable it in your repo settings and use the [public](public) folder as the deployed site content).
+
+### GitHub Pages setup for this repo
+1. Push the current repo to GitHub.
+2. In GitHub, open your repository and go to **Settings** → **Pages**.
+3. Under **Source**, choose **GitHub Actions**.
+4. The workflow file [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) will publish the contents of [public](public) automatically whenever you push to `main`.
+5. Once the action finishes, your public catalog will be available at:
+   `https://<your-github-username>.github.io/<your-repo-name>/`
+
+> This keeps [public/index.html](public/index.html) as the public landing page while leaving [admin/index.html](admin/index.html) in the repository as a separate admin page.
 
 ### Hosting the Admin Panel
 - **Option A (Secure Local Admin):** Keep the `admin` folder on your local computer. Simply open [admin/index.html](admin/index.html) in your browser whenever you want to add, edit, or delete crochet items. Since the credentials are secure and require password authentication, this is a highly secure workflow that keeps your admin panel hidden from the internet.
