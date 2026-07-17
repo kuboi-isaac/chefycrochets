@@ -6,8 +6,11 @@ CREATE TABLE IF NOT EXISTS public.crochets (
     price TEXT NOT NULL, -- e.g. "UGX 45,000"
     whatsapp_text TEXT,  -- e.g. "Hi! I want to order the Floral Summer Dress"
     image_url TEXT NOT NULL,
+    customization_note TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+ALTER TABLE public.crochets ADD COLUMN IF NOT EXISTS customization_note TEXT;
 
 -- 2. Enable Row Level Security (RLS) on the table
 ALTER TABLE public.crochets ENABLE ROW LEVEL SECURITY;

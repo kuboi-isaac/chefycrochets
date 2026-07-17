@@ -24,6 +24,7 @@ const prodTitle = document.getElementById('prod-title');
 const prodDescription = document.getElementById('prod-description');
 const prodPrice = document.getElementById('prod-price');
 const prodWhatsapp = document.getElementById('prod-whatsapp');
+const prodCustomizationNote = document.getElementById('prod-customization-note');
 const prodImage = document.getElementById('prod-image');
 
 const fileUploadZone = document.getElementById('file-upload-zone');
@@ -181,6 +182,7 @@ async function handleProductSubmit(e) {
     const title = prodTitle.value.trim();
     const description = prodDescription.value.trim();
     const price = prodPrice.value.trim();
+    const customizationNote = prodCustomizationNote.value.trim();
     
     // Auto-generate WhatsApp message if blank
     let whatsappText = prodWhatsapp.value.trim();
@@ -230,7 +232,8 @@ async function handleProductSubmit(e) {
                 description,
                 price,
                 whatsapp_text: whatsappText,
-                image_url: imageUrl
+                image_url: imageUrl,
+                customization_note: customizationNote
             }]);
 
         if (dbError) {
@@ -302,16 +305,74 @@ function renderProductsList(products) {
         const card = document.createElement('div');
         card.className = 'product-row-card';
         card.innerHTML = `
-            <img src="${prod.image_url}" alt="${prod.title}" onerror="this.src='https://via.placeholder.com/80x60?text=Error'">
-            <div class="product-row-info">
-                <h4 class="product-row-title">${prod.title}</h4>
-                <p class="product-row-desc">${prod.description || ''}</p>
-                <span class="product-row-price">${prod.price}</span>
+            <div class="product-row-main">
+                <img src="${prod.image_url}" alt="${prod.title}" onerror="this.src='https://via.placeholder.com/80x60?text=Error'">
+                <div class="product-row-info">
+                    <h4 class="product-row-title">${prod.title}</h4>
+                    <p class="product-row-desc">${prod.description || ''}</p>
+                    <span class="product-row-price">${prod.price}</span>
+                </div>
             </div>
-            <button class="btn btn-danger btn-sm btn-delete" data-id="${prod.id}" data-url="${prod.image_url}">
-                Delete
-            </button>
+            <div class="product-actions">
+                <button class="btn btn-secondary btn-sm btn-edit" type="button">Edit</button>
+                <button class="btn btn-danger btn-sm btn-delete" data-id="${prod.id}" data-url="${prod.image_url}" type="button">
+                    Delete
+                </button>
+            </div>
+            <form class="product-edit-form hidden">
+                <div class="product-edit-grid">
+                    <div class="full-width">
+                        <label class="help-text" for="edit-title-${prod.id}">Title</label>
+                        <input id="edit-title-${prod.id}" name="title" value="${(prod.title || '').replace(/"/g, '&quot;')}" required>
+                    </div>
+                    <div class="full-width">
+                        <label class="help-text" for="edit-description-${prod.id}">Description</label>
+                        <textarea id="edit-description-${prod.id}" name="description">${(prod.description || '').replace(/"/g, '&quot;')}</textarea>
+                    </div>
+                    <div>
+                        <label class="help-text" for="edit-price-${prod.id}">Price</label>
+                        <input id="edit-price-${prod.id}" name="price" value="${(prod.price || '').replace(/"/g, '&quot;')}" required>
+                    </div>
+                    <div>
+                        <label class="help-text" for="edit-whatsapp-${prod.id}">WhatsApp text</label>
+                        <input id="edit-whatsapp-${prod.id}" name="whatsapp_text" value="${(prod.whatsapp_text || '').replace(/"/g, '&quot;')}">
+                    </div>
+                    <div class="full-width">
+                        <label class="help-text" for="edit-customization-${prod.id}">Customization note</label>
+                        <textarea id="edit-customization-${prod.id}" name="customization_note">${(prod.customization_note || '').replace(/"/g, '&quot;')}</textarea>
+                    </div>
+                </div>
+                <div class="product-edit-actions">
+                    <button class="btn btn-secondary btn-sm btn-cancel-edit" type="button">Cancel</button>
+                    <button class="btn btn-primary btn-sm btn-save-edit" type="submit">Save</button>
+                </div>
+            </form>
         `;
+
+        const btnEdit = card.querySelector('.btn-edit');
+        const editForm = card.querySelector('.product-edit-form');
+        const cancelBtn = card.querySelector('.btn-cancel-edit');
+
+        btnEdit.addEventListener('click', () => {
+            document.querySelectorAll('.product-edit-form').forEach(form => form.classList.add('hidden'));
+            editForm.classList.remove('hidden');
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            editForm.classList.add('hidden');
+        });
+
+        editForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const formData = new FormData(editForm);
+            await handleUpdateProduct(prod.id, {
+                title: formData.get('title').toString().trim(),
+                description: formData.get('description').toString().trim(),
+                price: formData.get('price').toString().trim(),
+                whatsapp_text: formData.get('whatsapp_text').toString().trim(),
+                customization_note: formData.get('customization_note').toString().trim()
+            });
+        });
 
         const btnDelete = card.querySelector('.btn-delete');
         btnDelete.addEventListener('click', () => {
@@ -320,6 +381,22 @@ function renderProductsList(products) {
 
         productsListGrid.appendChild(card);
     });
+}
+
+async function handleUpdateProduct(id, updates) {
+    try {
+        const { error } = await supabaseClient
+            .from(PRODUCTS_TABLE)
+            .update(updates)
+            .eq('id', id);
+
+        if (error) throw error;
+        showToast('Product updated successfully.', 'success');
+        loadProducts();
+    } catch (error) {
+        console.error('Update failed:', error);
+        showToast(`Failed to update product: ${error.message}`, 'error');
+    }
 }
 
 // Delete item database row and delete corresponding storage file
