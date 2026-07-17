@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chefy Crochets | Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin-style.css">
+    <!-- Supabase JS Client CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div class="glow bg-glow-1"></div>
+    <div class="glow bg-glow-2"></div>
+
+    <!-- Login Container -->
+    <div class="login-wrapper" id="login-wrapper">
+        <div class="glass-card login-card">
+            <div class="login-header">
+                <h2>Chefy Crochets</h2>
+                <p>Admin Portal Login</p>
+            </div>
+            
+            <form id="login-form" class="admin-form">
+                <div class="form-group">
+                    <label for="login-email">Email Address</label>
+                    <input type="email" id="login-email" placeholder="admin@chefycrochets.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                    Sign In
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Dashboard (Hidden by default) -->
+    <div class="dashboard-wrapper hidden" id="dashboard-wrapper">
+        <header class="admin-header">
+            <div class="header-container">
+                <div class="logo">
+                    <span class="logo-accent">🧶</span>
+                    <span class="logo-text">Chefy Admin</span>
+                </div>
+                
+                <div class="header-actions">
+                    <span class="admin-user" id="admin-user-email">admin@email.com</span>
+                    <button class="btn btn-secondary btn-sm" id="btn-logout">
+                        Sign Out
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="admin-main">
+            <div class="admin-grid">
+                <!-- Left Column: Add Product Form -->
+                <section class="form-section">
+                    <div class="glass-card">
+                        <h3 class="card-title">Add New Crochet Item</h3>
+                        
+                        <form id="product-form" class="admin-form">
+                            <div class="form-group">
+                                <label for="prod-title">Item Title</label>
+                                <input type="text" id="prod-title" placeholder="e.g. Lavender Crochet Octopus" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="prod-description">Description</label>
+                                <textarea id="prod-description" placeholder="e.g. Soft cotton yarn, custom sizes, pay on delivery" rows="3" required></textarea>
+                            </div>
+
+                            <div class="form-group-row">
+                                <div class="form-group flex-1">
+                                    <label for="prod-price">Price Display</label>
+                                    <input type="text" id="prod-price" placeholder="e.g. UGX 25,000" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="prod-whatsapp">Custom WhatsApp Message (Optional)</label>
+                                <input type="text" id="prod-whatsapp" placeholder="e.g. Hi! I want to order the custom octopus plushie">
+                                <span class="help-text">Leave blank to auto-generate based on Title and Price.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Product Image</label>
+                                <div class="file-upload-zone" id="file-upload-zone">
+                                    <input type="file" id="prod-image" accept="image/*" class="file-input" required>
+                                    <div class="upload-zone-content" id="upload-zone-content">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-upload"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                        <p>Click or drag image here</p>
+                                        <span class="file-spec">JPG, PNG, WEBP (Max 10MB)</span>
+                                    </div>
+                                    <div class="image-preview-container hidden" id="image-preview-container">
+                                        <img src="" alt="Preview" id="image-preview">
+                                        <button type="button" class="btn-remove-preview" id="btn-remove-preview">Remove</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="progress-container hidden" id="upload-progress-container">
+                                <div class="progress-bar-label">Uploading Assets...</div>
+                                <div class="progress-bar-bg">
+                                    <div class="progress-bar" id="upload-progress-bar"></div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-full" id="btn-submit-product">
+                                Publish Crochet Design
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- Right Column: Products List -->
+                <section class="list-section">
+                    <div class="list-header">
+                        <h3>Current Catalog Designs</h3>
+                        <span class="count-badge" id="product-count">0 items</span>
+                    </div>
+
+                    <div class="loading-state" id="list-loading">
+                        <div class="spinner"></div>
+                        <p>Fetching catalog items...</p>
+                    </div>
+
+                    <div class="empty-state hidden" id="list-empty">
+                        <p>No designs uploaded to your catalog yet. Use the form to publish your first stitch!</p>
+                    </div>
+
+                    <div class="products-list-grid hidden" id="products-list-grid">
+                        <!-- Dynamically populated list row cards -->
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="admin.js"></script>
+</body>
+</html>

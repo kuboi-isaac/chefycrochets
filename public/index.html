@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chefy Crochets | Handmade Embroidery in Uganda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Supabase JS Client CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --pink: #d4508b;
+  --pink-light: #f8e8f0;
+  --pink-hover: #b83d75;
+  --dark: #1a1a2e;
+  --dark-soft: #2d2d44;
+  --text: #333;
+  --text-light: #6b7280;
+  --bg: #fafafa;
+  --white: #ffffff;
+  --border: #e8e8e8;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
+  --radius: 12px;
+  --radius-lg: 20px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Hero ── */
+.hero {
+  background: linear-gradient(135deg, var(--dark) 0%, var(--dark-soft) 100%);
+  color: white;
+  text-align: center;
+  padding: 48px 24px 40px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at 30% 50%, rgba(212,80,139,0.15) 0%, transparent 50%);
+  animation: float 20s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(30px, -20px); }
+}
+
+.hero-content { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
+
+.hero-badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 6px 16px;
+  border-radius: 100px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  backdrop-filter: blur(10px);
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 10px;
+  letter-spacing: -0.5px;
+}
+
+.hero p {
+  font-size: 1.1rem;
+  font-weight: 300;
+  opacity: 0.85;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ── Section ── */
+.section {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 36px 24px;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.section-header h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--dark);
+  margin-bottom: 10px;
+}
+
+.section-header p {
+  color: var(--text-light);
+  font-size: 1rem;
+}
+
+/* ── Product Grid ── */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.product-card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+}
+
+.product-card .image-wrap {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  background-color: var(--border);
+}
+
+.product-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.product-card:hover img {
+  transform: scale(1.05);
+}
+
+.product-card .card-body {
+  padding: 18px;
+}
+
+.product-card h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--dark);
+  margin-bottom: 6px;
+}
+
+.product-card .description {
+  font-size: 0.9rem;
+  color: var(--text-light);
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+
+.product-card .price {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--pink);
+  margin-bottom: 14px;
+}
+
+.btn-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--pink);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--pink-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212,80,139,0.3);
+}
+
+.btn-whatsapp {
+  background: #25D366;
+  color: white;
+}
+
+.btn-whatsapp:hover {
+  background: #1ebe57;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37,211,102,0.3);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--pink);
+  border: 1.5px solid var(--pink);
+}
+
+.btn-outline:hover {
+  background: var(--pink);
+  color: white;
+}
+
+/* ── CTA Section ── */
+.cta-section {
+  background: linear-gradient(135deg, var(--pink) 0%, var(--pink-hover) 100%);
+  color: white;
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.cta-section h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.cta-section p {
+  font-size: 1.05rem;
+  font-weight: 300;
+  opacity: 0.92;
+  max-width: 520px;
+  margin: 0 auto 20px;
+}
+
+.btn-cta {
+  background: white;
+  color: var(--pink-hover);
+  padding: 14px 28px;
+  font-size: 0.95rem;
+}
+
+.btn-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+}
+
+/* ── Footer ── */
+footer {
+  background: var(--dark);
+  color: rgba(255,255,255,0.7);
+  text-align: center;
+  padding: 28px 24px;
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+footer strong {
+  color: white;
+  font-weight: 600;
+}
+
+footer .footer-brand {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.1rem;
+  color: white;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .hero { padding: 36px 16px 28px; }
+  .section { padding: 24px 16px; }
+  .product-grid { grid-template-columns: 1fr; gap: 16px; }
+  .btn-group { flex-direction: column; }
+  .btn-group .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Handmade in Uganda</div>
+    <h1>Chefy Crochets</h1>
+    <p>Beautiful, custom embroidery crafted with love. Every stitch tells a story.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <h2>Shop Our Latest Designs</h2>
+    <p>Each piece is handmade with care and attention to detail</p>
+  </div>
+  <div id="productGrid" class="product-grid">
+      <!-- Products will render dynamically -->
+  </div>
+</section>
+
+<section class="cta-section">
+  <h2>Custom Orders Welcome</h2>
+  <p>Want your logo, name, or custom design? Send us a photo on WhatsApp and we'll create something special for you.</p>
+  <a class="btn btn-cta" id="ctaWhatsappLink" href="https://wa.me/256700000000?text=Hi! I want a custom embroidery design" target="_blank">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle; margin-right: 4px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+    Chat on WhatsApp
+  </a>
+</section>
+
+<footer>
+  <div class="footer-brand">Chefy Crochets</div>
+  <strong>&copy; 2026 Chefy Crochets</strong> &mdash; Kampala, Uganda<br>
+  Delivery available across Uganda. Pay on delivery or Mobile Money.
+</footer>
+
+<script>
+// ==========================================
+// ⚙️ CONFIGURATION (Replace with your details)
+// ==========================================
+const SUPABASE_URL = 'https://tfegdyduhcdmjqzqbdrg.supabase.co'; 
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmZWdkeWR1aGNkbWpxenFiZHJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjA5NjUsImV4cCI6MjA5OTc5Njk2NX0.zhW7AW79ZP_FONKeIKD1zg0jhbALyHL9EqY5dayj-2Y';
+const WHATSAPP_PHONE = '256748334873'; // Use format: countrycode + number (no spaces, no +)
+// ==========================================
+
+// Default fallback items (used if Supabase is not connected/configured yet)
+const defaultProducts = [
+  {
+    title: 'Floral Summer Dress',
+    description: 'Hand-stitched floral pattern. Cotton fabric. Sizes S-L',
+    price: 'UGX 45,000',
+    whatsapp_text: 'Hi! I want to order the Floral Summer Dress UGX 45,000',
+    image_url: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600&auto=format&fit=crop&q=60'
+  },
+  {
+    title: 'Custom Name T-shirt',
+    description: 'Your name embroidered on quality t-shirt. Any color.',
+    price: 'UGX 25,000',
+    whatsapp_text: 'Hi! I want Custom Name T-shirt UGX 25,000',
+    image_url: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&auto=format&fit=crop&q=60'
+  },
+  {
+    title: 'Baby Blanket + Name',
+    description: 'Soft baby blanket with baby name embroidered. Perfect gift.',
+    price: 'UGX 35,000',
+    whatsapp_text: 'Hi! I want Baby Blanket UGX 35,000',
+    image_url: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&auto=format&fit=crop&q=60'
+  }
+];
+
+let supabaseClient = null;
+
+function initSupabase() {
+  if (SUPABASE_URL && SUPABASE_URL !== 'YOUR_SUPABASE_URL' && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY') {
+    try {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    } catch (e) {
+      console.warn('Supabase initialization failed. Check credentials.', e);
+    }
+  }
+}
+
+async function fetchProducts() {
+  if (!supabaseClient) {
+    console.info('Supabase client not initialized. Rendering fallback products.');
+    return defaultProducts;
+  }
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('crochets')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data.length > 0 ? data : defaultProducts;
+  } catch (err) {
+    console.warn('Could not fetch products from database, using fallback data', err);
+    return defaultProducts;
+  }
+}
+
+async function renderProducts() {
+  // Update CTA link with phone number
+  const ctaLink = document.getElementById('ctaWhatsappLink');
+  if (ctaLink) {
+    ctaLink.href = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent('Hi! I want a custom embroidery design')}`;
+  }
+
+  const products = await fetchProducts();
+  const grid = document.getElementById('productGrid');
+  
+  grid.innerHTML = products.map(product => {
+    // Generate fallback text if missing
+    const textMsg = product.whatsapp_text || `Hi! I want to order the ${product.title} (${product.price})`;
+    const encodedMsg = encodeURIComponent(textMsg);
+    const waUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodedMsg}`;
+    
+    return `
+      <div class="product-card">
+        <div class="image-wrap">
+          <img src="${product.image_url}" alt="${product.title}" loading="lazy">
+        </div>
+        <div class="card-body">
+          <h3>${product.title}</h3>
+          <p class="description">${product.description || ''}</p>
+          <div class="price">${product.price}</div>
+          <div class="btn-group">
+            <a class="btn btn-outline" href="${waUrl}" target="_blank">View Details</a>
+            <a class="btn btn-whatsapp" href="${waUrl}" target="_blank">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+              Order
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Kickoff
+initSupabase();
+renderProducts();
+</script>
+
+</body>
+</html>

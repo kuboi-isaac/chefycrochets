@@ -1,0 +1,66 @@
+-- 1. Create the crochets table
+CREATE TABLE IF NOT EXISTS public.crochets (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT,
+    price TEXT NOT NULL, -- e.g. "UGX 45,000"
+    whatsapp_text TEXT,  -- e.g. "Hi! I want to order the Floral Summer Dress"
+    image_url TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- 2. Enable Row Level Security (RLS) on the table
+ALTER TABLE public.crochets ENABLE ROW LEVEL SECURITY;
+
+-- 3. Create table policies
+DROP POLICY IF EXISTS "Allow public read access" ON public.crochets;
+DROP POLICY IF EXISTS "Allow authenticated insert" ON public.crochets;
+DROP POLICY IF EXISTS "Allow authenticated update" ON public.crochets;
+DROP POLICY IF EXISTS "Allow authenticated delete" ON public.crochets;
+
+-- Policy: Allow anyone (public/anonymous) to view the products
+CREATE POLICY "Allow public read access" 
+ON public.crochets FOR SELECT 
+USING (true);
+
+-- Policy: Allow only authenticated admins to insert new products
+CREATE POLICY "Allow authenticated insert" 
+ON public.crochets FOR INSERT 
+TO authenticated
+WITH CHECK (true);
+
+-- Policy: Allow only authenticated admins to update products
+CREATE POLICY "Allow authenticated update" 
+ON public.crochets FOR UPDATE 
+TO authenticated
+USING (true)
+WITH CHECK (true);
+
+-- Policy: Allow only authenticated admins to delete products
+CREATE POLICY "Allow authenticated delete" 
+ON public.crochets FOR DELETE 
+TO authenticated
+USING (true);
+
+-- 4. Create storage policies for 'crochet-images' bucket
+-- Note: Make sure you have created the bucket 'crochet-images' in Supabase Storage dashboard first!
+DROP POLICY IF EXISTS "Allow public read access to crochet-images" ON storage.objects;
+DROP POLICY IF EXISTS "Allow authenticated uploads to crochet-images" ON storage.objects;
+DROP POLICY IF EXISTS "Allow authenticated deletes from crochet-images" ON storage.objects;
+
+-- Policy: Allow anyone to view images
+CREATE POLICY "Allow public read access to crochet-images"
+ON storage.objects FOR SELECT
+USING (bucket_id = 'crochet-images');
+
+-- Policy: Allow authenticated admins to upload images
+CREATE POLICY "Allow authenticated uploads to crochet-images"
+ON storage.objects FOR INSERT
+TO authenticated
+WITH CHECK (bucket_id = 'crochet-images');
+
+-- Policy: Allow authenticated admins to delete images
+CREATE POLICY "Allow authenticated deletes from crochet-images"
+ON storage.objects FOR DELETE
+TO authenticated
+USING (bucket_id = 'crochet-images');
