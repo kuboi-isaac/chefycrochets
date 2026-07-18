@@ -27,6 +27,13 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      - name: Build Pages site folder
+        run: |
+          rm -rf site
+          mkdir -p site/admin
+          cp -R public/. site/
+          cp -R admin/. site/admin/
+
       - name: Upload site folder as artifact
         uses: actions/upload-pages-artifact@v3
         with:
