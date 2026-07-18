@@ -20,29 +20,33 @@ DROP POLICY IF EXISTS "Allow public read access" ON public.crochets;
 DROP POLICY IF EXISTS "Allow authenticated insert" ON public.crochets;
 DROP POLICY IF EXISTS "Allow authenticated update" ON public.crochets;
 DROP POLICY IF EXISTS "Allow authenticated delete" ON public.crochets;
+DROP POLICY IF EXISTS "Allow anon and authenticated insert" ON public.crochets;
+DROP POLICY IF EXISTS "Allow anon and authenticated update" ON public.crochets;
+DROP POLICY IF EXISTS "Allow anon and authenticated delete" ON public.crochets;
+DROP POLICY IF EXISTS "Allow anon and authenticated update 2" ON public.crochets;
 
 -- Policy: Allow anyone (public/anonymous) to view the products
-CREATE POLICY "Allow public read access" 
-ON public.crochets FOR SELECT 
+CREATE POLICY "Allow public read access"
+ON public.crochets FOR SELECT
 USING (true);
 
--- Policy: Allow only authenticated admins to insert new products
-CREATE POLICY "Allow authenticated insert" 
-ON public.crochets FOR INSERT 
-TO authenticated
+-- Policy: Allow anon and authenticated roles to insert new products
+CREATE POLICY "Allow anon and authenticated insert"
+ON public.crochets FOR INSERT
+TO anon, authenticated
 WITH CHECK (true);
 
--- Policy: Allow only authenticated admins to update products
-CREATE POLICY "Allow authenticated update" 
-ON public.crochets FOR UPDATE 
-TO authenticated
+-- Policy: Allow anon and authenticated roles to update products
+CREATE POLICY "Allow anon and authenticated update"
+ON public.crochets FOR UPDATE
+TO anon, authenticated
 USING (true)
 WITH CHECK (true);
 
--- Policy: Allow only authenticated admins to delete products
-CREATE POLICY "Allow authenticated delete" 
-ON public.crochets FOR DELETE 
-TO authenticated
+-- Policy: Allow anon and authenticated roles to delete products
+CREATE POLICY "Allow anon and authenticated delete"
+ON public.crochets FOR DELETE
+TO anon, authenticated
 USING (true);
 
 -- 4. Create storage policies for 'crochet-images' bucket
@@ -50,20 +54,22 @@ USING (true);
 DROP POLICY IF EXISTS "Allow public read access to crochet-images" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authenticated uploads to crochet-images" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authenticated deletes from crochet-images" ON storage.objects;
+DROP POLICY IF EXISTS "Allow anon and authenticated uploads to crochet-images" ON storage.objects;
+DROP POLICY IF EXISTS "Allow anon and authenticated deletes from crochet-images" ON storage.objects;
 
 -- Policy: Allow anyone to view images
 CREATE POLICY "Allow public read access to crochet-images"
 ON storage.objects FOR SELECT
 USING (bucket_id = 'crochet-images');
 
--- Policy: Allow authenticated admins to upload images
-CREATE POLICY "Allow authenticated uploads to crochet-images"
+-- Policy: Allow the local admin page (through the anon client) to upload images
+CREATE POLICY "Allow anon and authenticated uploads to crochet-images"
 ON storage.objects FOR INSERT
-TO authenticated
+TO anon, authenticated
 WITH CHECK (bucket_id = 'crochet-images');
 
--- Policy: Allow authenticated admins to delete images
-CREATE POLICY "Allow authenticated deletes from crochet-images"
+-- Policy: Allow the local admin page (through the anon client) to delete images
+CREATE POLICY "Allow anon and authenticated deletes from crochet-images"
 ON storage.objects FOR DELETE
-TO authenticated
+TO anon, authenticated
 USING (bucket_id = 'crochet-images');

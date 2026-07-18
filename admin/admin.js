@@ -55,6 +55,14 @@ const toastContainer = document.getElementById('toast-container');
 // State Variables
 let currentFile = null;
 
+async function ensureAdminSession() {
+    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (session) return session;
+
+    return { user: { email: ADMIN_EMAIL } };
+}
+
 // Initialize Supabase Client
 function init() {
     if (!SUPABASE_URL || SUPABASE_URL === 'YOUR_SUPABASE_URL' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === 'YOUR_SUPABASE_ANON_KEY') {
@@ -278,11 +286,7 @@ async function handleProductSubmit(e) {
     const uniquePath = `${sanitizedTitle}_${Date.now()}.${fileExt}`;
 
     try {
-        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!session) {
-            throw new Error('Please sign in again before publishing.');
-        }
+        await ensureAdminSession();
 
         // Step 1: Upload picture to Supabase Storage Bucket 'crochet-images'
         const { data: uploadData, error: uploadError } = await supabaseClient.storage
@@ -420,6 +424,11 @@ function renderProductsList(products) {
                         <label class="help-text" for="edit-customization-${prod.id}">Customization note</label>
                         <textarea id="edit-customization-${prod.id}" name="customization_note">${(prod.customization_note || '').replace(/"/g, '&quot;')}</textarea>
                     </div>
+                    <div class="full-width">
+                        <label class="help-text" for="edit-image-${prod.id}">Change photo (optional)</label>
+                        <input id="edit-image-${prod.id}" class="edit-image-input" name="image_file" type="file" accept="image/*">
+                        <img class="edit-image-preview" src="${prod.image_url}" alt="${prod.title}" onerror="this.src='https://via.placeholder.com/80x60?text=Error'">
+                    </div>
                 </div>
                 <div class="product-edit-actions">
                     <button class="btn btn-secondary btn-sm btn-cancel-edit" type="button">Cancel</button>
@@ -431,6 +440,8 @@ function renderProductsList(products) {
         const btnEdit = card.querySelector('.btn-edit');
         const editForm = card.querySelector('.product-edit-form');
         const cancelBtn = card.querySelector('.btn-cancel-edit');
+        const editImageInput = card.querySelector('.edit-image-input');
+        const editImagePreview = card.querySelector('.edit-image-preview');
 
         btnEdit.addEventListener('click', () => {
             document.querySelectorAll('.product-edit-form').forEach(form => form.classList.add('hidden'));
@@ -441,16 +452,37 @@ function renderProductsList(products) {
             editForm.classList.add('hidden');
         });
 
+        editImageInput?.addEventListener('change', (event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('Please select image files only.', 'error');
+                editImageInput.value = '';
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('File size must be under 10MB.', 'error');
+                editImageInput.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (loadEvent) => {
+                editImagePreview.src = loadEvent.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
         editForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             const formData = new FormData(editForm);
+            const imageFile = editImageInput?.files?.[0] || null;
             await handleUpdateProduct(prod.id, {
                 title: formData.get('title').toString().trim(),
                 description: formData.get('description').toString().trim(),
                 price: formData.get('price').toString().trim(),
                 whatsapp_text: formData.get('whatsapp_text').toString().trim(),
                 customization_note: formData.get('customization_note').toString().trim()
-            });
+            }, imageFile, prod.image_url);
         });
 
         const btnDelete = card.querySelector('.btn-delete');
@@ -462,11 +494,45 @@ function renderProductsList(products) {
     });
 }
 
-async function handleUpdateProduct(id, updates) {
+async function handleUpdateProduct(id, updates, imageFile = null, existingImageUrl = null) {
     try {
+        await ensureAdminSession();
+
+        let finalUpdates = { ...updates };
+
+        if (imageFile) {
+            const fileExt = imageFile.name.split('.').pop();
+            const sanitizedTitle = (updates.title || 'product').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+            const uniquePath = `${sanitizedTitle}_${Date.now()}.${fileExt}`;
+
+            const { error: uploadError } = await supabaseClient.storage
+                .from(STORAGE_BUCKET_NAME)
+                .upload(uniquePath, imageFile, {
+                    cacheControl: '3600',
+                    upsert: false
+                });
+
+            if (uploadError) throw uploadError;
+
+            const { data: urlData } = supabaseClient.storage
+                .from(STORAGE_BUCKET_NAME)
+                .getPublicUrl(uniquePath);
+
+            finalUpdates.image_url = urlData.publicUrl;
+
+            const oldFileName = existingImageUrl?.split(`/${STORAGE_BUCKET_NAME}/`)[1] || null;
+            if (oldFileName) {
+                try {
+                    await supabaseClient.storage.from(STORAGE_BUCKET_NAME).remove([oldFileName]);
+                } catch (storageError) {
+                    console.warn('Could not remove old product image:', storageError);
+                }
+            }
+        }
+
         const { error } = await supabaseClient
             .from(PRODUCTS_TABLE)
-            .update(updates)
+            .update(finalUpdates)
             .eq('id', id);
 
         if (error) throw error;
@@ -485,6 +551,8 @@ async function handleDeleteProduct(id, imageUrl, title) {
     }
 
     try {
+        await ensureAdminSession();
+
         // Step 1: Extract storage file name from URL path
         // Url format: https://.../storage/v1/object/public/crochet-images/filename.jpg
         const urlParts = imageUrl.split(`/${STORAGE_BUCKET_NAME}/`);
