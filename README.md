@@ -86,25 +86,24 @@ Alternatively, serve them over a local dev server:
 python -m http.server 8000
 ```
 
-### Deploying the Public Catalog
-Since [public/index.html](public/index.html) is a single static file, you can upload it for free to:
-- **Netlify** (Just drag-and-drop the [public](public) folder onto Netlify's app dashboard).
-- **Vercel** (Connect your GitHub repo and select the [public](public) folder as root).
-- **GitHub Pages** (Enable it in your repo settings and use the [public](public) folder as the deployed site content).
+### Deploying the Catalog and Admin Pages
+The site is now packaged into a single deployable folder at [site](site), so GitHub Pages can publish everything from one place. This keeps the catalog landing page and the admin page in one structure for simpler hosting.
+
+- **Netlify**: drag-and-drop the [site](site) folder onto Netlify's app dashboard.
+- **Vercel**: connect your GitHub repo and select the [site](site) folder as root.
+- **GitHub Pages**: enable it in your repo settings and let the workflow publish the contents of [site](site).
 
 ### GitHub Pages setup for this repo
 1. Push the current repo to GitHub.
 2. In GitHub, open your repository and go to **Settings** → **Pages**.
 3. Under **Source**, choose **GitHub Actions**.
-4. The workflow file [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) will publish the contents of [public](public) automatically whenever you push to `main`.
-5. Once the action finishes, your public catalog will be available at:
+4. The workflow file [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) will publish the contents of [site](site) automatically whenever you push to `main`.
+5. Once the action finishes, your catalog will be available at:
    `https://<your-github-username>.github.io/<your-repo-name>/`
 
-> This keeps [public/index.html](public/index.html) as the public landing page while leaving [admin/index.html](admin/index.html) in the repository as a separate admin page.
-
 ### Hosting the Admin Panel
-- **Option A (Secure Local Admin):** Keep the `admin` folder on your local computer. Simply open [admin/index.html](admin/index.html) in your browser whenever you want to add, edit, or delete crochet items. Since the credentials are secure and require password authentication, this is a highly secure workflow that keeps your admin panel hidden from the internet.
-- **Option B (Publicly Hosted Admin):** You can upload the `admin` folder to Netlify/Vercel (e.g. at `admin.yourdomain.com`). Because it is protected by Supabase Auth, only you will be able to log in and upload pictures.
+- **Option A (Secure Local Admin):** Open [site/admin/index.html](site/admin/index.html) in your browser whenever you want to add, edit, or delete crochet items.
+- **Option B (Publicly Hosted Admin):** The admin page is available under [site/admin/index.html](site/admin/index.html) once the site is deployed, so it is served from the same GitHub Pages site.
 
 ---
 
