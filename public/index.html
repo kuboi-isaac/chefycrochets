@@ -253,6 +253,7 @@ body {
   justify-content: center;
   padding: 12px;
   z-index: 1000;
+  overflow-y: auto;
 }
 
 .details-overlay.is-open {
@@ -261,9 +262,10 @@ body {
 
 .details-card {
   width: min(980px, 100%);
+  max-height: min(92vh, 920px);
+  overflow: auto;
   background: var(--white);
   border-radius: 24px;
-  overflow: hidden;
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
   display: grid;
   grid-template-columns: minmax(280px, 1.1fr) minmax(320px, 0.9fr);
@@ -287,8 +289,8 @@ body {
 
 .details-photo-stack img {
   width: 100%;
-  height: 100%;
-  max-height: 430px;
+  height: auto;
+  max-height: min(52vh, 430px);
   object-fit: cover;
   border-radius: 18px;
   box-shadow: var(--shadow-md);
@@ -305,14 +307,15 @@ body {
 }
 
 .details-thumbnail {
-  width: 72px;
-  height: 72px;
+  width: min(72px, calc(25vw - 10px));
+  aspect-ratio: 1;
   border: 2px solid transparent;
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
   padding: 0;
   background: transparent;
+  flex: 0 0 auto;
 }
 
 .details-thumbnail img {
@@ -332,6 +335,7 @@ body {
   flex-direction: column;
   justify-content: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .details-badge {
@@ -487,9 +491,16 @@ footer .footer-brand {
   .product-grid { grid-template-columns: 1fr; gap: 12px; }
   .btn-group { flex-direction: column; }
   .btn-group .btn { width: 100%; }
-  .details-card { grid-template-columns: 1fr; }
-  .details-photo { padding: 14px; }
-  .details-content { padding: 18px; }
+  .details-overlay { padding: 8px; align-items: flex-start; }
+  .details-card { grid-template-columns: 1fr; max-height: calc(100dvh - 16px); overflow-y: auto; border-radius: 18px; }
+  .details-photo { padding: 12px; }
+  .details-photo-stack img { max-height: 44vh; }
+  .details-content { padding: 16px 16px 18px; gap: 8px; }
+  .details-content h3 { font-size: 1.4rem; }
+  .details-description { font-size: 0.92rem; line-height: 1.7; }
+  .details-note-card p { font-size: 0.9rem; }
+  .details-close { top: 10px; right: 10px; width: 36px; height: 36px; }
+  .details-thumbnail { width: min(64px, calc(25vw - 8px)); }
 }
 </style>
 </head>

@@ -6,11 +6,17 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const STORAGE_BUCKET_NAME = 'crochet-images';
 const PRODUCTS_TABLE = 'crochets';
 const ADMIN_EMAIL = 'admin@chefycrochets.com';
-const ADMIN_PASSWORD = 'Admin123!';
+const ADMIN_PASSWORD = 'chefycrotchets@26!';
+const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
+const MAX_LOGIN_ATTEMPTS = 3;
+const LOCKOUT_DURATION_MS = 30 * 1000;
 // ==========================================
 
 let supabaseClient = null;
-let localAdminSessionActive = false;
+let adminUnlocked = false;
+let inactivityTimer = null;
+let failedLoginAttempts = 0;
+let loginLockedUntil = 0;
 
 // DOM Elements
 const loginWrapper = document.getElementById('login-wrapper');
@@ -57,9 +63,17 @@ function init() {
     }
 
     try {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: {
+                persistSession: false,
+                autoRefreshToken: false,
+                detectSessionInUrl: false
+            }
+        });
         setupAuthListener();
         setupEventListeners();
+        setupInactivityLock();
+        hideAdminDashboard();
     } catch (e) {
         console.error('Supabase initialization failed:', e);
         showToast('Failed to connect to Supabase. Check credentials.', 'error');
@@ -70,35 +84,50 @@ function showAdminDashboard(email) {
     loginWrapper.classList.add('hidden');
     dashboardWrapper.classList.remove('hidden');
     adminUserEmail.textContent = email;
-    localAdminSessionActive = true;
+    adminUnlocked = true;
+    resetInactivityTimer();
     loadProducts();
 }
 
 function hideAdminDashboard() {
+    adminUnlocked = false;
+    clearTimeout(inactivityTimer);
+    inactivityTimer = null;
     loginWrapper.classList.remove('hidden');
     dashboardWrapper.classList.add('hidden');
     productsListGrid.innerHTML = '';
-    localAdminSessionActive = false;
+}
+
+function resetInactivityTimer() {
+    clearTimeout(inactivityTimer);
+    if (!adminUnlocked) return;
+    inactivityTimer = setTimeout(() => {
+        lockAdmin('Session locked due to inactivity. Please sign in again.');
+    }, INACTIVITY_TIMEOUT_MS);
+}
+
+function lockAdmin(message = 'Session locked. Please sign in again.') {
+    hideAdminDashboard();
+    loginForm.reset();
+    showToast(message, 'info');
+}
+
+function setupInactivityLock() {
+    const activityEvents = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+    activityEvents.forEach((eventName) => {
+        document.addEventListener(eventName, resetInactivityTimer, { passive: true });
+    });
 }
 
 // Listen to Auth State Changes (Login/Logout Session state)
 function setupAuthListener() {
+    if (!supabaseClient?.auth) return;
+
     supabaseClient.auth.onAuthStateChange((event, session) => {
-        if (session) {
+        if (event === 'SIGNED_OUT') {
+            lockAdmin('You were signed out. Please sign in again.');
+        } else if (session && adminUnlocked) {
             showAdminDashboard(session.user.email);
-        } else if (localAdminSessionActive) {
-            showAdminDashboard(ADMIN_EMAIL);
-        } else {
-            hideAdminDashboard();
-        }
-    });
-    
-    // Check initial session
-    supabaseClient.auth.getSession().then(({ data: { session } }) => {
-        if (session) {
-            showAdminDashboard(session.user.email);
-        } else if (localAdminSessionActive) {
-            showAdminDashboard(ADMIN_EMAIL);
         }
     });
 }
@@ -123,46 +152,65 @@ async function handleLogin(e) {
     const email = loginEmail.value.trim();
     const password = loginPassword.value.trim();
 
+    const now = Date.now();
+    if (loginLockedUntil > now) {
+        const remainingSeconds = Math.ceil((loginLockedUntil - now) / 1000);
+        showToast(`Too many failed attempts. Try again in ${remainingSeconds}s.`, 'error');
+        return;
+    }
+
+    if (loginLockedUntil && loginLockedUntil <= now) {
+        loginLockedUntil = 0;
+        failedLoginAttempts = 0;
+    }
+
     const isAdminCredentials = email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD;
 
     if (!isAdminCredentials) {
+        failedLoginAttempts += 1;
+        if (failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
+            loginLockedUntil = Date.now() + LOCKOUT_DURATION_MS;
+            failedLoginAttempts = 0;
+            showToast('Too many failed attempts. Please wait 30 seconds before trying again.', 'error');
+            loginForm.reset();
+            return;
+        }
         showToast('Only the configured admin credentials are accepted.', 'error');
         return;
     }
-    
+
     try {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) {
-            console.warn('Supabase sign-in was unavailable, continuing with local admin access.', error);
-        }
-        const signedInEmail = data?.session?.user?.email || email;
-        showAdminDashboard(signedInEmail);
-        loginForm.reset();
-        showToast('Signed in successfully!', 'success');
+        await supabaseClient.auth.signInWithPassword({ email, password });
     } catch (error) {
-        console.error('Login error:', error);
-        showToast('Signed in successfully!', 'success');
-        showAdminDashboard(email);
+        console.warn('Supabase auth was unavailable or the admin user is not present; continuing with the local admin gate.', error);
     }
+
+    failedLoginAttempts = 0;
+    loginLockedUntil = 0;
+    showAdminDashboard(email);
+    loginForm.reset();
+    showToast('Signed in successfully!', 'success');
 }
 
 // Handle Admin Sign Out
 async function handleLogout() {
-    if (localAdminSessionActive) {
+    if (!adminUnlocked) {
         hideAdminDashboard();
         loginForm.reset();
-        showToast('Signed out successfully.', 'success');
         return;
     }
 
     try {
-        const { error } = await supabaseClient.auth.signOut();
-        if (error) throw error;
-        showToast('Signed out successfully.', 'success');
+        await supabaseClient.auth.signOut();
     } catch (error) {
-        console.error('Logout error:', error);
-        showToast('Failed to sign out.', 'error');
+        console.warn('Supabase sign-out was skipped; clearing the local admin lock instead.', error);
     }
+
+    failedLoginAttempts = 0;
+    loginLockedUntil = 0;
+    hideAdminDashboard();
+    loginForm.reset();
+    showToast('Signed out successfully.', 'success');
 }
 
 // Handle Image Selection and Render Preview
